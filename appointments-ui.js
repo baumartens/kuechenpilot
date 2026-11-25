@@ -1,23 +1,40 @@
 (function(){
 'use strict';
-var P=PersonalCalendar,KEY='kuechenpilot-appointments-v1',data=null,pending=null,mode='today',loadError=false,$=function(id){return document.getElementById(id);};
+var P=PersonalCalendar,G=GoogleCalendar,$=function(id){return document.getElementById(id);},mode='today',data=null,sdkLoading=false,client=null,authPending=false,authVersion=0;
+var config=window.KuechenpilotGoogleConfig||{},configured=/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(config.clientId||'');
 function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function date(s){return new Date(s).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
-try{var saved=localStorage.getItem(KEY);if(saved){var record=JSON.parse(saved);data=P.clean(record);data.importedAt=record.importedAt;}}catch(e){loadError=true;}
-function eventCard(e,featured,now){var box=el('article',undefined,'personal-event'+(featured?' personal-next':''));if(featured)box.appendChild(el('strong',e.allDay?(e.start<=P.day(now)?'Ganztägig heute':'Nächster Ganztagstermin'):(Date.parse(e.start)<=now.getTime()?'Läuft gerade':'Nächster Termin'),'personal-label'));box.appendChild(el('h3',e.title));box.appendChild(el('p',e.allDay?'Ganztägig · '+new Date(e.start+'T12:00:00').toLocaleDateString('de-DE')+(e.end>P.day(new Date(new Date(e.start+'T12:00:00').getTime()+86400000))?' bis '+new Date(new Date(e.end+'T12:00:00').getTime()-86400000).toLocaleDateString('de-DE'):''):date(e.start)+' – '+date(e.end),'personal-time'));if(e.location)box.appendChild(el('p','Ort: '+e.location));if(e.notes){var details=el('details');details.appendChild(el('summary','Hinweise'));details.appendChild(el('p',e.notes,'personal-notes'));box.appendChild(details);}return box;}
-function render(){var now=new Date(),box=$('personal-events');box.textContent='';$('personal-tabs').hidden=!data;$('personal-remove').hidden=!data;document.querySelectorAll('[data-personal-period]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.personalPeriod===mode));});
- if(!data){$('personal-status').textContent=loadError?'Gespeicherter Import nicht lesbar – Daten wurden nicht gelöscht.':'Noch keine persönlichen Termine importiert.';$('personal-next').textContent='';return;}
- var status='Manueller Stand · Export '+date(data.exportedAt)+' · Import '+date(data.importedAt||data.exportedAt)+'.';
- if(Date.now()-Date.parse(data.exportedAt)>86400000)status+=' Stand älter als 24 Stunden – bitte neu exportieren.';
- var from=P.day(P.bounds(now,mode==='today'?0:1)),through=P.day(P.bounds(now,mode==='today'?0:mode==='tomorrow'?1:7));
- var complete=data.from<=from&&data.through>=through;if(!complete)status+=' Gewählter Zeitraum nicht vollständig im Export enthalten.';
- $('personal-status').textContent=status;$('personal-next').textContent='';var next=P.next(data,now);if(next)$('personal-next').appendChild(eventCard(next,true,now));
- var rows=P.select(data,now,mode);if(!rows.length)box.appendChild(el('p',complete?'Keine Termine im importierten Stand für diesen Zeitraum.':'Keine Termine im vorhandenen Ausschnitt. Bitte aktualisieren.','k-note'));else rows.forEach(function(e){box.appendChild(eventCard(e,false,now));});
+function card(e,featured,now){var box=el('article',undefined,'personal-event'+(featured?' personal-next':''));if(featured)box.appendChild(el('strong',e.allDay?(e.start<=P.day(now)?'Ganztägig heute':'Nächster Ganztagstermin'):(Date.parse(e.start)<=now.getTime()?'Läuft gerade':'Nächster Termin'),'personal-label'));box.appendChild(el('h3',e.title));var time;if(e.allDay){var last=new Date(e.end+'T12:00:00');last.setDate(last.getDate()-1);time='Ganztägig · '+new Date(e.start+'T12:00:00').toLocaleDateString('de-DE');if(P.day(last)>e.start)time+=' bis '+last.toLocaleDateString('de-DE');}else time=date(e.start)+' – '+date(e.end);box.appendChild(el('p',time,'personal-time'));if(e.location)box.appendChild(el('p','Ort: '+e.location));if(e.notes){var details=el('details');details.appendChild(el('summary','Hinweise'));details.appendChild(el('p',e.notes,'personal-notes'));box.appendChild(details);}return box;}
+function render(state){data=state.data;var now=new Date(),box=$('personal-events');box.textContent='';$('personal-next').textContent='';$('personal-tabs').hidden=!data;
+ $('google-disconnect').hidden=!(data||state.status==='connected'||state.status==='loading'||state.status==='error');
+ $('google-connect').hidden=['ready','loading','connected'].indexOf(state.status)>=0;
+ $('google-connect').textContent=state.status==='expired'?'Anmeldung erneuern':'Google Kalender verbinden';
+ $('personal-status').textContent=configured?state.message:'Noch nicht verbunden · Google-Einrichtung steht noch aus.';
+ if(data){$('personal-status').textContent+=' Stand: '+date(data.updatedAt)+'.';if(data.from>P.day(P.bounds(now,mode==='today'?0:1))||data.through<P.day(P.bounds(now,mode==='today'?0:mode==='tomorrow'?1:7)))$('personal-status').textContent+=' Zeitraum im letzten Abruf nicht mehr vollständig; erneute Aktualisierung nötig.';if(data.skipped)$('personal-status').textContent+=' '+data.skipped+' unvollständige Termine konnten nicht dargestellt werden.';var next=P.next(data,now);if(next)$('personal-next').appendChild(card(next,true,now));var rows=P.select(data,now,mode);if(!rows.length)box.appendChild(el('p','Keine Termine im abgerufenen Hauptkalender für diesen Zeitraum.','k-note'));else rows.forEach(function(e){box.appendChild(card(e,false,now));});}
+ document.querySelectorAll('[data-personal-period]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.personalPeriod===mode));});
 }
-$('personal-open').onclick=function(){$('personal-dialog').showModal();};$('personal-close').onclick=function(){$('personal-dialog').close();};
-document.querySelectorAll('[data-personal-period]').forEach(function(b){b.onclick=function(){mode=b.dataset.personalPeriod;render();};});
-$('personal-file').onchange=async function(){var file=this.files[0];this.value='';pending=null;$('personal-apply').disabled=true;if(!file)return;try{if(file.size>1000000)throw Error('Die Datei darf höchstens 1 MB groß sein.');pending=P.parse(await file.text());$('personal-message').textContent=pending.events.length+' Termine · Export '+date(pending.exportedAt)+' · Zeitraum '+pending.from+' bis '+pending.through+'. Übernehmen ersetzt nur die persönlichen Termine. Auch ein leerer Export ersetzt die bisherige Liste.';$('personal-apply').disabled=false;}catch(e){$('personal-message').textContent='Nicht übernommen: '+e.message;}};
-$('personal-apply').onclick=function(){if(!pending)return;try{var next=P.clean(pending);next.importedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(next));data=next;loadError=false;pending=null;this.disabled=true;render();$('personal-message').textContent='Persönliche Termine lokal gespeichert. Müllkalender und Rezepte bleiben erhalten.';$('personal-dialog').close();}catch(e){$('personal-message').textContent='Speichern fehlgeschlagen. Bisherige Daten bleiben erhalten.';}};
-$('personal-remove').onclick=function(){if(!confirm('Nur die persönlichen Termine aus Küchenpilot entfernen? Der Apple-Kalender und Müllkalender bleiben erhalten.'))return;try{localStorage.removeItem(KEY);data=null;pending=null;$('personal-apply').disabled=true;render();$('personal-message').textContent='Lokaler Terminimport entfernt.';}catch(e){$('personal-message').textContent='Entfernen nicht möglich.';}};
-document.addEventListener('visibilitychange',function(){if(!document.hidden)render();});setInterval(function(){if(!document.hidden)render();},60000);render();
+var session=G.createSession({fetch:window.fetch.bind(window),onChange:render});
+var channel=null;try{if(typeof window.BroadcastChannel==='function')channel=new window.BroadcastChannel('kuechenpilot-google-session');}catch(ignore){}
+function clearSession(notify){authVersion++;authPending=false;var token=session.disconnect();if(notify&&channel)channel.postMessage('disconnect');return token;}
+if(channel)channel.onmessage=function(event){if(event.data==='disconnect')clearSession(false);};
+function showMessage(text){$('personal-status').textContent=text;}
+function loadSDK(){if(sdkLoading)return;sdkLoading=true;var script=document.createElement('script'),finished=false;script.src='https://accounts.google.com/gsi/client';script.async=true;script.referrerPolicy='no-referrer';
+ var timeout=setTimeout(function(){finish(false);},15000);
+ function finish(ok){if(finished)return;finished=true;clearTimeout(timeout);sdkLoading=false;if(!ok){script.remove();showMessage('Google-Anmeldung konnte nicht geladen werden. Bitte Internetverbindung prüfen und erneut tippen.');return;}showMessage('Google-Anmeldung bereit. Bitte „Google Kalender verbinden“ antippen.');}
+ script.onload=function(){finish(!!(window.google&&google.accounts&&google.accounts.oauth2));};script.onerror=function(){finish(false);};document.head.appendChild(script);showMessage('Google-Anmeldung wird vorbereitet …');
+}
+$('google-connect').onclick=function(){
+ if(!configured){showMessage('Noch nicht verbunden. Zuerst die einmalige Google-Einrichtung abschließen; die Anleitung steht direkt darunter.');return;}
+ if(!(window.google&&google.accounts&&google.accounts.oauth2)){loadSDK();return;}
+ if(authPending)return;clearSession(true);authPending=true;var request=authVersion;
+ try{client=google.accounts.oauth2.initTokenClient({client_id:config.clientId,scope:G.SCOPE,include_granted_scopes:false,callback:function(response){if(request!==authVersion)return;authPending=false;if(session.accept(response))session.refresh();},error_callback:function(){if(request!==authVersion)return;authPending=false;showMessage('Anmeldung abgebrochen oder Popup nicht geöffnet. Bitte in Safari erneut auf Verbinden tippen.');}});
+ client.requestAccessToken({prompt:'select_account'});}catch(e){authPending=false;showMessage('Anmeldung konnte nicht geöffnet werden. Bitte erneut in Safari versuchen.');}
+};
+$('google-disconnect').onclick=function(){var token=clearSession(true),request=authVersion;if(token&&window.google){try{google.accounts.oauth2.revoke(token,function(result){if(request===authVersion&&(!result||!result.success))showMessage('Lokal getrennt. Den Google-Zugriff kannst du zusätzlich unter „Google-Zugriff verwalten“ widerrufen.');});}catch(e){showMessage('Lokal getrennt. Den Google-Zugriff kannst du zusätzlich unter „Google-Zugriff verwalten“ widerrufen.');}}};
+document.querySelectorAll('[data-personal-period]').forEach(function(b){b.onclick=function(){mode=b.dataset.personalPeriod;render(session.getState());};});
+function resume(){if(document.hidden)return;if(session.valid())session.refresh();}
+document.addEventListener('visibilitychange',resume);window.addEventListener('pageshow',resume);window.addEventListener('online',resume);
+setInterval(resume,120000);setInterval(function(){if(!document.hidden)session.valid();},15000);
+// The old personal-import key and all kitchen storage are deliberately untouched.
+render(session.getState());
 })();

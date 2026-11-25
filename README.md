@@ -6,7 +6,7 @@ Persönliche Küchen-Web-App für iPad 5 (2017), iPadOS 16.7.16 und Safari.
 
 ## Stand
 
-Phase 3 ist auf dem echten iPad freigegeben. Phase 4 ist bewusst pausiert und nicht vollständig abgenommen. Neues Hauptziel ist der persönliche Morgenassistent: Das zweispaltige Dashboard priorisiert Müll/Aufgaben oder persönlichen Start, hält Termine oben rechts und zeigt Radio, E-Mails, Wetter und zuletzt Nachrichten. Die Anordnung wird einmal beim Laden festgelegt. Das dynamische Dashboard ist vom Nutzer auf dem iPad freigegeben. Persönliche Apple-Kalendertermine können jetzt über eine lokale Kurzbefehle-Exportdatei importiert werden; keine automatische Synchronisierung. Gmail ist unverbunden und KI-Sprachbriefing nicht verfügbar. Der neue Kalenderimport wartet auf Geräteabnahme. Kontozugriffe und externe Dienste werden erst nach gesonderter Freigabe eingerichtet.
+Phase 3 ist auf dem echten iPad freigegeben. Phase 4 ist bewusst pausiert und nicht vollständig abgenommen. Neues Hauptziel ist der persönliche Morgenassistent: Das zweispaltige Dashboard priorisiert Müll/Aufgaben oder persönlichen Start, hält Termine oben rechts und zeigt Radio, E-Mails, Wetter und zuletzt Nachrichten. Die Anordnung wird einmal beim Laden festgelegt. Das dynamische Dashboard ist vom Nutzer auf dem iPad freigegeben. Persönliche Termine werden künftig über den Google-Hauptkalender gelesen, während Apple Kalender auf dem iPad die gewohnte Eingabe-App bleibt. Die Anbindung ist vorbereitet, aber ohne zentrale OAuth-Client-ID noch nicht verbunden. Echte Anmeldung und iPad-Test stehen aus. Der bisherige persönliche Dateiimport und die native Xcode-Alternative wurden verworfen; gespeicherte Daten bleiben erhalten. Gmail und KI-Briefing bleiben zurückgestellt.
 
 Die vollständige Reihenfolge steht in [ROADMAP.md](ROADMAP.md), die Prüfprotokolle in [PHASE3_TESTS.md](PHASE3_TESTS.md) und [PHASE4_TESTS.md](PHASE4_TESTS.md).
 
@@ -17,7 +17,7 @@ Die vollständige Reihenfolge steht in [ROADMAP.md](ROADMAP.md), die Prüfprotok
 - **Radio:** hr1, hr3 und Deutschlandfunk. Start/Stopp und Senderwechsel; kein Autoplay.
 - **KI-Briefing:** weiterhin ehrlich als Phase 5 gekennzeichnet.
 
-Kalenderdateien werden direkt auf dem iPad ausgewählt. Sie werden nicht hochgeladen. Rezepte, Termine und Timer liegen im lokalen Safari-Speicher. Beim Löschen der Websitedaten gehen sie verloren: Rezepte als JSON sichern, ursprüngliche ICS-Datei aufbewahren. Es gibt keine Synchronisierung und keine garantierte Offline-App.
+Müllkalenderdateien werden direkt auf dem iPad ausgewählt und nicht hochgeladen. Rezepte, Mülltermine und Timer liegen im lokalen Safari-Speicher. Google-Termine und Zugriffstoken bleiben ausschließlich im Arbeitsspeicher der Sitzung. Beim Löschen der Websitedaten gehen sie verloren: Rezepte als JSON sichern, ursprüngliche ICS-Datei aufbewahren. Es gibt keine Synchronisierung und keine garantierte Offline-App.
 
 Timer berechnen ihre Restzeit aus einem gespeicherten Endzeitpunkt. **Safari offen lassen; bei Bildschirmsperre oder im Hintergrund ist kein zuverlässiger Alarm garantiert.** Nach einem Neuladen „Alarmton testen / aktivieren“ antippen. Vorlesen nutzt die vom Gerät bereitgestellten Stimmen; die hochwertige KI-Stimme gehört erst zu Phase 5.
 
@@ -38,7 +38,7 @@ Jede Quelle behält einen eigenen Erfolgszeitpunkt. Bei Fehlern bleiben ihre vor
 Python 3.9 oder neuer und Node.js 18 oder neuer; keine zusätzlich zu installierenden Pakete:
 
 ```sh
-TZ=Europe/Berlin node --test test_kitchen.cjs test_import.cjs test_morning.cjs test_appointments.cjs
+TZ=Europe/Berlin node --test test_kitchen.cjs test_import.cjs test_morning.cjs test_appointments.cjs test_google_calendar.cjs
 python3 -m unittest -v test_fetch.py
 python3 fetch_data.py
 python3 -m http.server 8765 --bind 127.0.0.1 --directory public
@@ -58,6 +58,14 @@ Radioadressen laut [hr3](https://www.hr3.de/service/faq-zu-hr3de-v1,hilfe-124.ht
 
 Aktuelle Dashboard-Prüfung und Anbindungsvorschlag: [MORGEN_TESTS.md](MORGEN_TESTS.md).
 
-## Persönliche Apple-Termine
+## Persönliche Termine über Google Kalender
 
-[Kurzbefehl-Anleitung](https://baumartens.github.io/kuechenpilot/APPLE_KALENDER.html) · [Prüfprotokoll](APPLE_TESTS.md). In der Terminkachel „Termine importieren“ wählen. Eigene Speicherung unter `kuechenpilot-appointments-v1`, vollständig getrennt vom Abfallkalender. Ein bestätigter Import ersetzt den bisherigen persönlichen Stand. Keine privaten Datenübertragungen und keine neuen Dienste.
+[Einrichtung und Datenschutz](https://baumartens.github.io/kuechenpilot/GOOGLE_KALENDER.html) · [Prüfprotokoll](GOOGLE_TESTS.md).
+
+`google-calendar-config.js` enthält ausschließlich die öffentliche OAuth-Client-ID, zunächst leer. Niemals ein Client-Secret oder Zugriffstoken eintragen. `google-calendar.js` kapselt lesende Abrufe, Ablauf, Fehler, Wartezeiten und Abbruch. `appointments-ui.js` verbindet Google Identity Services erst auf Nutzerklick mit der bestehenden Terminkachel. Das frühere Speicherfeld `kuechenpilot-appointments-v1` wird weder gelesen noch gelöscht. Der veraltete Kurzbefehle-Leitfaden bleibt nur als historischer Repository-Stand, nicht im veröffentlichten Build.
+
+Wichtig: Während gültiger Anmeldung automatische Aktualisierung; nach Tokenablauf oder Neuladen erneuter Klick erforderlich. Keine dauerhafte Hintergrundanmeldung zugesagt. Google-Hauptkalender auf dem iPad erst einrichten; iCloud-Termine bleiben unberührt. Kein zusätzlicher Server und keine aktivierte Cloud-Abrechnung.
+
+## Erweiterte Produktvision
+
+Küchenpilot soll später auch Freunden und Bekannten dienen. Eine zentrale External-OAuth-App verbindet jeweils das eigene Google-Konto; Nutzer müssen kein Cloud-Projekt anlegen. Zunächst wird ausschließlich der eigene iPad-Zugang fertiggestellt. Einstellungsbereich, sichtbare Kontozuordnung und Kalenderauswahl sind nächste Ausbauschritte, keine bereits freigegebenen Funktionen. Die bisherige Personal-Modus-Empfehlung ist ersetzt. Architektur und Veröffentlichungsbedingungen: [GOOGLE_ARCHITEKTUR.md](GOOGLE_ARCHITEKTUR.md).

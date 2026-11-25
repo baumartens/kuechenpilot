@@ -78,14 +78,18 @@ Neues Hauptziel laut Nutzerpriorisierung vom 18. November 2026. Zuerst Morgen-Da
 - Verständlich zurückmelden, wenn keine wichtigen neuen E-Mails vorliegen; einen fehlgeschlagenen Abruf klar davon unterscheiden.
 - Niemals E-Mails automatisch versenden, verändern, löschen oder als gelesen markieren.
 
-### Persönliche Termine – Apple-Kalender als aktueller Entwicklungsschritt
+### Persönliche Termine – Google Kalender, Entscheidung vom 22. November 2026
 
-- Ausschließlich nativer Apple-Kalender; manueller Export über einen selbst erstellten Apple-Kurzbefehl als lokale JSON-Datei. Kein Google-Kalenderdienst erforderlich.
-- Lokaler Import mit eigenem Speicherbereich, Export-/Importstand, Heute/Morgen/nächste sieben Tage, Uhrzeit, Titel, Ort, Hinweisen, Ganztags- und mehrtägigen Terminen sowie hervorgehobenem nächsten Termin.
-- Müllkalender, bestehende Küchenfunktionen und bestätigte Dashboard-Anordnung bleiben separat erhalten.
-- Keine automatische Synchronisierung: Änderungen benötigen erneuten Export und Import; keine privaten Dateien in GitHub.
-- Anleitung in APPLE_KALENDER.html. Import technisch geprüft; echter Kurzbefehle-Durchlauf und Geräteabnahme auf iPadOS 16.7.16 noch offen. Keine vorgetäuschte native Direktverbindung.
-- Gmail und gesprochenes KI-Briefing folgen als separate spätere Schritte.
+- Aktueller und einziger Entwicklungsschwerpunkt: bestehende Web-App mit offizieller Google Calendar API. Termine werden weiterhin in Apple Kalender angelegt, dort aber im Google-Hauptkalender gespeichert und zu Google synchronisiert.
+- Der persönliche Kurzbefehle-/JSON-Import ist verworfen und aus der sichtbaren Bedienung entfernt. Sein lokaler Datenbestand bleibt unverändert. Der Müll-ICS-Import bleibt aktiv und separat.
+- Der native Xcode-/EventKit-Prototyp ist archiviert, nicht auf dem iPad abgenommen und wird nicht weiterentwickelt. Keine native App, keine wöchentlichen Installationen.
+- Kalenderkachel und zweispaltiges bestätigtes Dashboard bleiben erhalten. Heute/Morgen/nächste sieben Tage, Titel, Uhrzeit, Ganztag, Ort, Hinweise und nächster Termin.
+- Vorbereitet: Google Identity Services Token-Modell, ausschließlich `calendar.events.readonly`, zunächst Google-Hauptkalender. Token und Google-Termine nur im Arbeitsspeicher; kein Client-Secret, keine private Datenveröffentlichung.
+- Automatischer Abruf bei gültiger Sitzung, etwa alle zwei Minuten und bei Rückkehr. Nach Ablauf oder Neuladen ist ein neuer Nutzerklick erforderlich. Das Oberziel „morgens ohne jeden Klick automatisch verbunden“ ist damit noch nicht erfüllt. Ein sicherer Backend-Dienst wäre eine gesondert abzustimmende Alternative, wird derzeit nicht eingerichtet.
+- Persönliche OAuth-Konfiguration und echter Google-/iPad-Test stehen aus. Keine erfolgreiche Anmeldung oder Safari-16-Kompatibilität der Google-Bibliothek behaupten. Anleitung: GOOGLE_KALENDER.html; Prüfstand: GOOGLE_TESTS.md.
+- Keine Cloud-Abrechnung, kostenpflichtigen Dienste oder Kontingenterhöhungen. Ab 23. November 2026: zentrale OAuth-App mit Audience External, zunächst Testing und dem Betreiber als Testnutzer. Personal-Modus ist für die Mehrnutzer-Vision verworfen. Spätere Produktionsfreigabe und Verifizierung separat prüfen.
+- Vorhandene iCloud-Termine bleiben unverändert. Eine optionale einmalige Übernahme erfordert bewusste Auswahl durch den Nutzer.
+- Gmail, natürlicher KI-Sprachassistent und Rezeptimport bleiben zurückgestellt.
 
 ### Weitere Terminfunktionen
 
@@ -100,7 +104,7 @@ Neues Hauptziel laut Nutzerpriorisierung vom 18. November 2026. Zuerst Morgen-Da
 - Keine privaten Zugangsdaten, Zugriffstoken, E-Mail-Inhalte oder persönlichen Kalenderdaten in GitHub Pages, öffentlichen Build-Artefakten oder im Repository speichern.
 - Falls ein externer Dienst benötigt wird, Geheimnisse ausschließlich sicher serverseitig verwalten; minimale, lesende Berechtigungen verwenden.
 
-Diese Anforderungen ersetzen die frühere Einordnung von E-Mail und persönlichen Kalendern als erst nach Phase 5 folgende optionale Funktionen. Sie sind Bestandteil der verbindlichen Phase 5, wobei aktuell nur die Morgenansicht umgesetzt wird.
+Diese Anforderungen ersetzen die frühere Einordnung von E-Mail und persönlichen Kalendern als erst nach Phase 5 folgende optionale Funktionen. Sie sind Bestandteil der verbindlichen Phase 5, wobei aktuell ausschließlich die persönliche Google-Kalenderanbindung weiterentwickelt wird.
 
 ## Architektur für spätere Phasen
 
@@ -110,3 +114,16 @@ Diese Anforderungen ersetzen die frühere Einordnung von E-Mail und persönliche
 - KI- und Plattformzugriffe können einen sicheren externen Dienst erfordern. Schlüssel ausschließlich serverseitig in dessen Secret-Verwaltung; Authentifizierung, begrenzte Berechtigungen, Ratenlimits und minimale Datenübertragung vor Einführung festlegen.
 - Der Browser ruft später nur die definierte Schnittstelle auf. Ein Platzhalter oder kommentierter Architekturhinweis ist noch keine implementierte Dienstanbindung.
 - Keine neuen Cloud-Kosten oder Kontoverbindungen ohne konkreten Bedarf und Abstimmung.
+
+## Produktvision für Freunde und Bekannte – verbindlich seit 23. November 2026
+
+Priorität bleibt die funktionierende Google-Kalenderanbindung auf dem eigenen iPad; keine vollständige Mehrnutzerfreigabe behaupten. Das bestätigte Dashboard und sämtliche Küchenfunktionen bleiben unverändert.
+
+- Eine zentrale Google-OAuth-Anwendung und öffentliche Client-ID für Küchenpilot. Jeder Nutzer verbindet sein eigenes Google-Konto auf seinem Gerät; keine eigene Cloud-Einrichtung je Nutzer.
+- Später einfacher Bereich „Einstellungen“ mit „Google Kalender verbinden“, „Verbindung trennen“, eindeutig erkennbarer aktiver Kontoidentität und Auswahl der anzuzeigenden Kalender. Diese Erweiterung ist geplant, noch nicht umgesetzt. Die bestehende Terminkachel bleibt bestehen.
+- Ausschließlich lesende Berechtigungen. Kalenderauswahl ist zunächst eine Filterung in der App, keine von Google erzwungene Begrenzung des OAuth-Scopes auf einzelne Kalender. Zusätzliche Scopes nur bei tatsächlichem Bedarf erklären und anfordern.
+- Keine zentrale Sammlung privater Kalenderdaten, keine Kontendatenbank auf Vorrat. Token und Termine gehören nur zur jeweiligen Sitzung, nicht in öffentliche Dateien oder gemeinsamen persistenten Browser-Speicher.
+- Kontowechsel: vorherige Anzeige sofort leeren, laufende Abrufe abbrechen und verspätete Antworten verwerfen. Auf gemeinsam genutzten Geräten ist eine offene Sitzung kein persönlicher Zugriffsschutz; vor Weitergabe trennen. Lokale Rezepte, Müllkalender und Einstellungen bleiben derzeit geräte-/browserbezogen, nicht automatisch kontogetrennt.
+- Vor Freigabe an Freunde: Mehrkonto-/Mehrtab-Tests, Widerruf, Tokenablauf, leere/abgelehnte Berechtigungen, Kalenderauswahl, sichtbare Kontozuordnung und Safari-Gerätetest. Details in [GOOGLE_ARCHITEKTUR.md](GOOGLE_ARCHITEKTUR.md).
+- Google External/Testing für die Erprobung; reguläre Veröffentlichung mit Prüfung sensibler Scopes, Datenschutzinformationen, Domainnachweisen und dokumentierten Richtlinienanforderungen. Keine Verifizierung oder Veröffentlichung im Google-Konto ohne konkrete Abstimmung vornehmen.
+- Gmail, Standort, Müllkalender je Nutzer und weitere persönliche Einstellungen bleiben spätere optionale Schritte. Kein Backend oder kostenpflichtiger Dienst wird hierfür vorsorglich eingerichtet.
