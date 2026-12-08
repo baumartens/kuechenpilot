@@ -10,12 +10,13 @@ function render(state){data=state.data;var now=new Date(),box=$('personal-events
  $('google-connect').hidden=['ready','loading','connected'].indexOf(state.status)>=0;
  $('google-connect').textContent=state.status==='expired'?'Anmeldung erneuern':'Google Kalender verbinden';
  $('personal-status').textContent=configured?state.message:'Noch nicht verbunden · Google-Einrichtung steht noch aus.';
- if(data){$('personal-status').textContent+=' Stand: '+date(data.updatedAt)+'.';if(data.from>P.day(P.bounds(now,mode==='today'?0:1))||data.through<P.day(P.bounds(now,mode==='today'?0:mode==='tomorrow'?1:7)))$('personal-status').textContent+=' Zeitraum im letzten Abruf nicht mehr vollständig; erneute Aktualisierung nötig.';if(data.skipped)$('personal-status').textContent+=' '+data.skipped+' unvollständige Termine konnten nicht dargestellt werden.';var next=P.next(data,now);if(next)$('personal-next').appendChild(card(next,true,now));var rows=P.select(data,now,mode);if(!rows.length)box.appendChild(el('p','Keine Termine im abgerufenen Hauptkalender für diesen Zeitraum.','k-note'));else rows.forEach(function(e){box.appendChild(card(e,false,now));});}
+ if(data){$('personal-status').textContent+=' Stand: '+date(data.updatedAt)+'.';if(data.from>P.day(P.bounds(now,mode==='today'?0:1))||data.through<P.day(P.bounds(now,mode==='today'?0:mode==='tomorrow'?1:7)))$('personal-status').textContent+=' Zeitraum im letzten Abruf nicht mehr vollständig; erneute Aktualisierung nötig.';if(data.skipped)$('personal-status').textContent+=' '+data.skipped+' unvollständige Termine konnten nicht dargestellt werden.';var next=P.next(data,now);if(next)$('personal-next').appendChild(card(next,true,now));var rows=P.select(data,now,mode);if(!rows.length)box.appendChild(el('p','Keine Termine im ausgewählten Kalender für diesen Zeitraum.','k-note'));else rows.forEach(function(e){box.appendChild(card(e,false,now));});}
  document.querySelectorAll('[data-personal-period]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.personalPeriod===mode));});
 }
 var session=G.createSession({fetch:window.fetch.bind(window),onChange:render});
 var channel=null;try{if(typeof window.BroadcastChannel==='function')channel=new window.BroadcastChannel('kuechenpilot-google-session');}catch(ignore){}
-function clearSession(notify){authVersion++;authPending=false;var token=session.disconnect();if(notify&&channel)channel.postMessage('disconnect');return token;}
+var accountKey=null,calendars=[];
+function clearSession(notify){accountKey=null;calendars=[];$('google-calendar-choice').textContent='';$('google-calendar-choice').disabled=true;authVersion++;authPending=false;var token=session.disconnect();if(notify&&channel)channel.postMessage('disconnect');return token;}
 if(channel)channel.onmessage=function(event){if(event.data==='disconnect')clearSession(false);};
 function showMessage(text){$('personal-status').textContent=text;}
 function loadSDK(){if(sdkLoading)return;sdkLoading=true;var script=document.createElement('script'),finished=false;script.src='https://accounts.google.com/gsi/client';script.async=true;script.referrerPolicy='no-referrer';
@@ -23,11 +24,38 @@ function loadSDK(){if(sdkLoading)return;sdkLoading=true;var script=document.crea
  function finish(ok){if(finished)return;finished=true;clearTimeout(timeout);sdkLoading=false;if(!ok){script.remove();showMessage('Google-Anmeldung konnte nicht geladen werden. Bitte Internetverbindung prüfen und erneut tippen.');return;}showMessage('Google-Anmeldung bereit. Bitte „Google Kalender verbinden“ antippen.');}
  script.onload=function(){finish(!!(window.google&&google.accounts&&google.accounts.oauth2));};script.onerror=function(){finish(false);};document.head.appendChild(script);showMessage('Google-Anmeldung wird vorbereitet …');
 }
+
+async function loadCalendars(response,request){
+ var control=new AbortController(),timeout=setTimeout(function(){control.abort();},20000),rows=[],page='',seen={};
+ try{
+  if((response.scope||'').split(/\s+/).indexOf('https://www.googleapis.com/auth/calendar.calendarlist.readonly')<0)throw Error('permission');
+  for(var i=0;i<20;i++){
+   var url='https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader&showHidden=true&maxResults=250&fields=nextPageToken,items(id,summary,primary)'+(page?'&pageToken='+encodeURIComponent(page):'');
+   var res=await window.fetch(url,{method:'GET',headers:{Authorization:'Bearer '+response.access_token},credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:control.signal});
+   if(request!==authVersion)return;if(!res.ok)throw Error('api');var json=await res.json();
+   if(!Array.isArray(json.items))throw Error('format');rows=rows.concat(json.items);page=json.nextPageToken;if(!page)break;if(seen[page]||i===19)throw Error('limit');seen[page]=true;
+  }
+  if(request!==authVersion||!session.valid())return;
+  calendars=rows.filter(function(c){return c&&typeof c.id==='string'&&c.id;});
+  var primary=calendars.find(function(c){return c.primary;});
+  accountKey=primary?'kuechenpilot.google.calendar-choice.v1:'+primary.id:null;
+  var saved=null;try{if(accountKey)saved=window.localStorage.getItem(accountKey);}catch(ignore){}
+  var selected=calendars.find(function(c){return c.id===saved;});
+  if(!saved)selected=calendars.find(function(c){return c.summary==='Veranstaltungen & Freizeit';})||primary;
+  var select=$('google-calendar-choice');select.textContent='';var placeholder=el('option','Kalender auswählen');placeholder.value='';select.appendChild(placeholder);
+  calendars.forEach(function(c){var option=el('option',c.summary||'Ohne Titel');option.value=c.id;select.appendChild(option);});select.disabled=false;
+  select.value=selected?selected.id:'';
+  if(selected)select.onchange();else showMessage('Bitte unter Einstellungen einen Kalender auswählen. Die bisherige Auswahl ist nicht verfügbar.');
+ }catch(error){if(request===authVersion){session.disconnect();showMessage('Kalenderliste nicht verfügbar. Bitte erneut verbinden und auch das Lesen der Kalenderliste erlauben.');}}
+ finally{clearTimeout(timeout);}
+}
+$('google-calendar-choice').onchange=function(){var id=this.value;if(!calendars.some(function(c){return c.id===id;})||!session.selectCalendar(id))return;try{if(accountKey)window.localStorage.setItem(accountKey,id);}catch(ignore){$('google-calendar-save-note').textContent='Auswahl gilt nur für diese Sitzung: Speichern ist im Browser nicht möglich.';}session.refresh();};
+
 $('google-connect').onclick=function(){
  if(!configured){showMessage('Noch nicht verbunden. Zuerst die einmalige Google-Einrichtung abschließen; die Anleitung steht direkt darunter.');return;}
  if(!(window.google&&google.accounts&&google.accounts.oauth2)){loadSDK();return;}
  if(authPending)return;clearSession(true);authPending=true;var request=authVersion;
- try{client=google.accounts.oauth2.initTokenClient({client_id:config.clientId,scope:G.SCOPE,include_granted_scopes:false,callback:function(response){if(request!==authVersion)return;authPending=false;if(session.accept(response))session.refresh();},error_callback:function(){if(request!==authVersion)return;authPending=false;showMessage('Anmeldung abgebrochen oder Popup nicht geöffnet. Bitte in Safari erneut auf Verbinden tippen.');}});
+ try{client=google.accounts.oauth2.initTokenClient({client_id:config.clientId,scope:G.SCOPE+' https://www.googleapis.com/auth/calendar.calendarlist.readonly',include_granted_scopes:false,callback:function(response){if(request!==authVersion)return;authPending=false;if(session.accept(response))loadCalendars(response,request);},error_callback:function(){if(request!==authVersion)return;authPending=false;showMessage('Anmeldung abgebrochen oder Popup nicht geöffnet. Bitte in Safari erneut auf Verbinden tippen.');}});
  client.requestAccessToken({prompt:'select_account'});}catch(e){authPending=false;showMessage('Anmeldung konnte nicht geöffnet werden. Bitte erneut in Safari versuchen.');}
 };
 $('google-disconnect').onclick=function(){var token=clearSession(true),request=authVersion;if(token&&window.google){try{google.accounts.oauth2.revoke(token,function(result){if(request===authVersion&&(!result||!result.success))showMessage('Lokal getrennt. Den Google-Zugriff kannst du zusätzlich unter „Google-Zugriff verwalten“ widerrufen.');});}catch(e){showMessage('Lokal getrennt. Den Google-Zugriff kannst du zusätzlich unter „Google-Zugriff verwalten“ widerrufen.');}}};
