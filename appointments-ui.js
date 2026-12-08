@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var P=PersonalCalendar,G=GoogleCalendar,$=function(id){return document.getElementById(id);},mode='today',data=null,sdkLoading=false,client=null,authPending=false,authVersion=0;
+var P=PersonalCalendar,G=GoogleCalendar,$=function(id){return document.getElementById(id);},calendarReady=false,mode='today',data=null,sdkLoading=false,client=null,authPending=false,authVersion=0;
 var config=window.KuechenpilotGoogleConfig||{},configured=/^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(config.clientId||'');
 function el(tag,text,cls){var e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
 function date(s){return new Date(s).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
@@ -16,7 +16,7 @@ function render(state){data=state.data;var now=new Date(),box=$('personal-events
 var session=G.createSession({fetch:window.fetch.bind(window),onChange:render});
 var channel=null;try{if(typeof window.BroadcastChannel==='function')channel=new window.BroadcastChannel('kuechenpilot-google-session');}catch(ignore){}
 var accountKey=null,calendars=[];
-function clearSession(notify){accountKey=null;calendars=[];$('google-calendar-choice').textContent='';$('google-calendar-choice').disabled=true;authVersion++;authPending=false;var token=session.disconnect();if(notify&&channel)channel.postMessage('disconnect');return token;}
+function clearSession(notify){calendarReady=false;accountKey=null;calendars=[];$('google-calendar-choice').textContent='';$('google-calendar-choice').disabled=true;authVersion++;authPending=false;var token=session.disconnect();if(notify&&channel)channel.postMessage('disconnect');return token;}
 if(channel)channel.onmessage=function(event){if(event.data==='disconnect')clearSession(false);};
 function showMessage(text){$('personal-status').textContent=text;}
 function loadSDK(){if(sdkLoading)return;sdkLoading=true;var script=document.createElement('script'),finished=false;script.src='https://accounts.google.com/gsi/client';script.async=true;script.referrerPolicy='no-referrer';
@@ -49,7 +49,7 @@ async function loadCalendars(response,request){
  }catch(error){if(request===authVersion){session.disconnect();showMessage('Kalenderliste nicht verfügbar. Bitte erneut verbinden und auch das Lesen der Kalenderliste erlauben.');}}
  finally{clearTimeout(timeout);}
 }
-$('google-calendar-choice').onchange=function(){var id=this.value;if(!calendars.some(function(c){return c.id===id;})||!session.selectCalendar(id))return;try{if(accountKey)window.localStorage.setItem(accountKey,id);}catch(ignore){$('google-calendar-save-note').textContent='Auswahl gilt nur für diese Sitzung: Speichern ist im Browser nicht möglich.';}session.refresh();};
+$('google-calendar-choice').onchange=function(){var id=this.value;if(!calendars.some(function(c){return c.id===id;})||!session.selectCalendar(id))return;calendarReady=true;try{if(accountKey)window.localStorage.setItem(accountKey,id);}catch(ignore){$('google-calendar-save-note').textContent='Auswahl gilt nur für diese Sitzung: Speichern ist im Browser nicht möglich.';}session.refresh();};
 
 $('google-connect').onclick=function(){
  if(!configured){showMessage('Noch nicht verbunden. Zuerst die einmalige Google-Einrichtung abschließen; die Anleitung steht direkt darunter.');return;}
@@ -60,7 +60,7 @@ $('google-connect').onclick=function(){
 };
 $('google-disconnect').onclick=function(){var token=clearSession(true),request=authVersion;if(token&&window.google){try{google.accounts.oauth2.revoke(token,function(result){if(request===authVersion&&(!result||!result.success))showMessage('Lokal getrennt. Den Google-Zugriff kannst du zusätzlich unter „Google-Zugriff verwalten“ widerrufen.');});}catch(e){showMessage('Lokal getrennt. Den Google-Zugriff kannst du zusätzlich unter „Google-Zugriff verwalten“ widerrufen.');}}};
 document.querySelectorAll('[data-personal-period]').forEach(function(b){b.onclick=function(){mode=b.dataset.personalPeriod;render(session.getState());};});
-function resume(){if(document.hidden)return;if(session.valid())session.refresh();}
+function resume(){if(document.hidden)return;if(calendarReady&&session.valid())session.refresh();}
 document.addEventListener('visibilitychange',resume);window.addEventListener('pageshow',resume);window.addEventListener('online',resume);
 setInterval(resume,120000);setInterval(function(){if(!document.hidden)session.valid();},15000);
 // The old personal-import key and all kitchen storage are deliberately untouched.
