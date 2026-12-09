@@ -19,7 +19,7 @@
  .topbar{height:78px;margin:0 24px}main{padding:18px 24px 12px}.view-heading{margin-bottom:0}h1{font-size:30px}.data-line{margin-bottom:8px}.tile{padding:18px}.tile-heading{margin-bottom:8px}.article{padding:9px 0}.meta{margin-bottom:4px}.news-note{display:none}.briefing,.upcoming,.radio-preview{padding:16px}.briefing h2{font-size:19px}.briefing p,.upcoming p,.radio-preview p{font-size:11px;margin-top:8px}.quiet-label{margin-top:8px}.weather-current{margin-top:12px}.weather-details{margin-bottom:12px}.forecast{padding-top:11px}.weather .status{margin-top:12px}
 }
 </style>
-<link rel="stylesheet" href="kitchen.css?v=11-7">
+<link rel="stylesheet" href="kitchen.css?v=12">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -58,7 +58,7 @@
 <div class="dashboard morning-dashboard">
 <section class="tile task-hero" aria-labelledby="waste-title"><div class="tile-heading"><span class="eyebrow">HEUTE WICHTIG</span><span class="k-chip">Dein lokaler Kalender</span></div><h2 id="waste-title">Deine Aufgaben. Zuerst.</h2><div id="waste-preview" aria-live="polite"></div><button class="text-button" id="calendar-open">Kalender verwalten</button><p class="k-note">Hinweise aus deinem Abfallkalender · keine allgemeine Aufgabenliste verbunden.</p></section>
 <section class="tile mail-tile" aria-labelledby="mail-title"><p class="eyebrow">POST FÜR DICH</p><h2 id="mail-title">Wichtige E-Mails</h2><p class="account-state">Noch nicht verbunden</p><p class="k-note">Dein Postfach wurde nicht geprüft. Nach deiner Freigabe sollen hier wichtige neue Nachrichten und ihr Status erscheinen. Ausschließlich lesend.</p></section>
-<section class="tile appointments-tile" aria-labelledby="appointments-title"><p class="eyebrow">DEINE ZEIT <span id="personal-connection" role="img" aria-label="Noch nicht verbunden" title="Noch nicht verbunden">○</span></p><h2 id="appointments-title">Persönliche Termine</h2><div id="personal-next"></div><div id="personal-events"></div><a href="#calendar-settings" class="calendar-settings-link" id="calendar-settings-open" aria-haspopup="dialog">Kalender-Einstellungen</a></section>
+<section class="tile appointments-tile" aria-labelledby="appointments-title"><p class="eyebrow">DEINE ZEIT <span id="personal-connection" role="img" aria-label="Noch nicht verbunden" title="Noch nicht verbunden">○</span></p><h2 id="appointments-title">Persönliche Termine</h2><div id="personal-next"></div><div class="month-toolbar"><button id="month-prev" aria-label="Vorheriger Monat">‹</button><span id="month-title" aria-live="polite"></span><button id="month-next" aria-label="Nächster Monat">›</button></div><div class="month-weekdays" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div><div id="month-days" class="month-days" aria-label="Kalendertage"></div><p id="month-state" class="widget-note" role="status"></p><h3 id="selected-day-title" class="selected-day-title"></h3><div id="personal-events" aria-live="polite"></div><a href="#calendar-settings" class="calendar-settings-link" id="calendar-settings-open" aria-haspopup="dialog">Kalender-Einstellungen</a></section>
 <section class="tile weather" aria-labelledby="weather-title"><div class="tile-heading"><span class="eyebrow">DRAUSSEN</span><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></div><h2 id="weather-title">Groß-Zimmern</h2><div id="weather-content"><p class="temp">—°</p><p>Wetter wird geladen …</p></div><p id="weather-advice" class="morning-advice">Tageshinweis wird geladen …</p><p id="weather-status" class="status"></p></section>
 <section class="tile headlines" aria-labelledby="news-title"><div class="tile-heading"><h2 id="news-title">Kurz informiert.</h2><span class="small-label">MAX. 3 MELDUNGEN</span></div><div class="filters" aria-label="Nachrichtenquelle"><button class="filter" data-source="all" aria-pressed="true">Alle</button><button class="filter" data-source="dlf" aria-pressed="false">Deutschlandfunk</button><button class="filter" data-source="dw" aria-pressed="false">Deutsche Welle</button><button class="filter" data-source="srf" aria-pressed="false">SRF</button></div><div id="news"><p class="empty">Nachrichten werden geladen …</p></div><p class="news-note">Drei Quellen. Direkte Links zum Original.</p></section>
 <section class="tile briefing" aria-labelledby="briefing-title"><div class="tile-heading"><span class="eyebrow">DEIN PERSÖNLICHER START</span><span class="planned">In Vorbereitung</span></div><h2 id="briefing-title">Dein Morgen.<br>Für dich zusammengefasst.</h2><p>Aufgaben → E-Mails → Termine → Wetter → Nachrichten.</p><div class="briefing-action"><button class="k-button k-primary briefing-start" disabled aria-describedby="briefing-status">Morgenbriefing starten</button><p id="briefing-status">Noch nicht verfügbar. Private Inhalte werden später nur nach ausdrücklicher Freigabe vorgelesen.</p></div></section>
@@ -106,7 +106,7 @@ function age(value){return value?(Date.now()-new Date(value).getTime())/3600000:
 function stale(entry){return !entry||!entry.ok||age(entry.fetchedAt)>2;}
 function condition(code){if(code===0)return 'Klarer Himmel';if(code<=3)return ['','Überwiegend klar','Teilweise bewölkt','Bedeckt'][code];if(code<=48)return 'Nebel';if(code<=57)return 'Nieselregen';if(code<=67)return 'Regen';if(code<=77)return 'Schnee';if(code<=82)return 'Regenschauer';if(code<=86)return 'Schneeschauer';return 'Gewitter';}
 function degrees(n){return typeof n==='number'?Math.round(n)+'°':'—';}
-function weatherIcon(code){return code>=71&&code<=77||code>=85&&code<=86?'snow':code>=51?'rain':code>3?'cloud':'sun';}
+function weatherIcon(code){return code>=71&&code<=77||code>=85&&code<=86?'snow':code>=51?'rain':code>=2?'cloud':'sun';}
 function icon(name,cls){var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','icon '+(cls||''));svg.setAttribute('aria-hidden','true');var use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#i-'+name);svg.appendChild(use);return svg;}
 function renderWeather(){
  var w=data.weather||{}, box=el('weather-content');box.textContent='';text('weather-advice',KitchenCore.weatherAdvice(w,Date.now()));
@@ -114,13 +114,16 @@ function renderWeather(){
   var c=w.value.current, current=node('div',undefined,'weather-current');
   current.appendChild(node('div',degrees(c.temperature_2m),'temp'));current.appendChild(icon(weatherIcon(c.weather_code),'weather-symbol'));box.appendChild(current);
   box.appendChild(node('p',condition(c.weather_code),'condition'));
-  box.appendChild(node('p','Gefühlt '+degrees(c.apparent_temperature)+' · Wind '+Math.round(c.wind_speed_10m)+' km/h','weather-details'));
+  
   var daily=w.value.daily;
-  if(daily&&daily.time){var forecast=node('div',undefined,'forecast');
-   for(var i=0;i<Math.min(3,daily.time.length);i++){var row=node('div',undefined,'forecast-day');
-    row.appendChild(node('span',new Date(daily.time[i]*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short',day:'2-digit'})));
-    row.appendChild(node('strong',degrees(daily.temperature_2m_min[i])+' / '+degrees(daily.temperature_2m_max[i])));
-    row.appendChild(node('small','Regen '+(daily.precipitation_probability_max[i]===null?'—':daily.precipitation_probability_max[i]+' %')));forecast.appendChild(row);
+  if(daily&&daily.time){
+   var berlinDay=function(t){return new Date(t).toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});},today=berlinDay(Date.now()),todayIndex=daily.time.findIndex(function(t){return berlinDay(t*1000)===today;});
+   if(todayIndex>=0)box.appendChild(node('p','H: '+degrees(daily.temperature_2m_max[todayIndex])+' · T: '+degrees(daily.temperature_2m_min[todayIndex]),'weather-highlow'));
+   var forecast=node('div',undefined,'forecast'),shown=0;
+   for(var i=0;i<daily.time.length&&shown<3;i++){if(berlinDay(daily.time[i]*1000)<=today)continue;shown++;var row=node('div',undefined,'forecast-day');
+    row.appendChild(node('span',new Date(daily.time[i]*1000).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',weekday:'short'})));
+    var symbol=icon(weatherIcon(daily.weather_code[i]),'forecast-symbol');row.appendChild(symbol);
+    row.appendChild(node('strong',degrees(daily.temperature_2m_max[i])));row.appendChild(node('small',degrees(daily.temperature_2m_min[i])));forecast.appendChild(row);
    }box.appendChild(forecast);
   }
   var outdated=stale(w)||age(new Date(c.time*1000).toISOString())>3;
@@ -164,7 +167,7 @@ tick();load();setInterval(tick,30000);setInterval(function(){if(!document.hidden
 <script src="kitchen.js?v=7"></script>
 <script src="appointments.js?v=7"></script>
 <script src="google-calendar-config.js?v=8"></script>
-<script src="google-calendar.js?v=10"></script>
-<script src="appointments-ui.js?v=11"></script>
+<script src="google-calendar.js?v=12"></script>
+<script src="appointments-ui.js?v=12"></script>
 </body>
 </html>

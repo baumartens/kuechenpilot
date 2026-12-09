@@ -22,7 +22,7 @@ WEATHER = 'https://api.open-meteo.com/v1/forecast?' + urllib.parse.urlencode({
     'latitude':49.8741, 'longitude':8.82898,
     'current':'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
     'daily':'temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code',
-    'timezone':'Europe/Berlin', 'forecast_days':3, 'timeformat':'unixtime'})
+    'timezone':'Europe/Berlin', 'forecast_days':4, 'timeformat':'unixtime'})
 PREVIOUS = 'https://baumartens.github.io/kuechenpilot/data.json'
 
 def now():

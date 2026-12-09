@@ -55,3 +55,31 @@ Das Oberziel „jeden Morgen ohne jeden Klick verbunden“ bleibt damit unerfül
 5. Datenschutzangaben, Scope-Prüfung, Domainnachweis und Google-Freigabestatus für die geplante Nutzergruppe dokumentieren.
 
 Diese Punkte sind teils Architekturvorgaben, keine Behauptung einer bereits fertiggestellten Mehrnutzer-App. Gmail, Standort und weitere persönliche Einstellungen folgen nur auf gesonderten Auftrag.
+
+## Prüfung: dauerhafte Anmeldung (9. Dezember 2026)
+
+Status: nur Architektur geprüft, kein Backend eingerichtet. Die bisherige GIS-Token-Anmeldung bleibt aktiv; Neuladen erfordert weiterhin eine Verbindung. Monatswidget und Wetter sind davon getrennt.
+
+Empfehlung nach Freigabe: kleine Cloudflare-Workers-Anwendung mit D1 für verschlüsselte Refresh-Tokens und serverseitige Sitzungen. OAuth Authorization Code Flow mit Offline-Zugriff, State/CSRF-Prüfung, PKCE soweit vom gewählten Google-Flow unterstützt, feste Redirect-URI. Google-Client-Secret und separater Verschlüsselungsschlüssel ausschließlich in Worker Secrets. Google-Tokens niemals im Browser, Repository, URLs oder Logs speichern. Backend ruft nur Calendar-Leseberechtigungen ab; keine dauerhafte Speicherung von Termintexten.
+
+Jede zufällige Sitzung gehört genau zu einem Google-Konto. HttpOnly-/Secure-/SameSite=Lax-Cookie, serverseitig nur Hash der Sitzungskennung; Sitzungsrotation, absolute und Inaktivitätsgrenzen, CSRF-/Origin-Prüfung für Änderungen, Rate Limits. Alle Kalenderabfragen auf das Konto der Sitzung begrenzen, keine vom Client frei wählbare Benutzerkennung. Keine öffentlichen Caches für private Antworten (Cache-Control: no-store). Abmelden löscht Sitzung und Darstellung; „Verbindung trennen“ widerruft zusätzlich den Google-Zugriff. Auf gemeinsamem iPad bleibt eine dauerhaft angemeldete Sitzung für alle Gerätebenutzer zugänglich: Kontoname und ausdrücklicher Kontowechsel im Einstellungsdialog, alte Anzeige vor Wechsel leeren. Private Termine nur nach gesonderter Freigabe vorlesen.
+
+### Safari und bestehende Adresse
+
+Ein direkter Aufruf von baumartens.github.io zu einer workers.dev-Adresse mit Sitzungscookie ist wegen Safaris Drittanbieter-Cookie-Sperre keine zuverlässige Lösung. CORS oder SameSite=None beheben das nicht. Persistente Browser-Bearer-Tokens sind ebenfalls nicht die empfohlene Alternative.
+
+Die einfachste robuste Lösung ist App plus API unter demselben Ursprung: eine zusätzliche kostenlose Worker-Adresse mit statischen App-Dateien und /api. Die bestehende GitHub-Pages-Version bleibt verfügbar. Das wäre eine zusätzliche App-Adresse und bedarf vor Umsetzung der Zustimmung. Safari-Daten sind ursprungsgebunden: Müllkalender und Rezepte bleiben in der bisherigen App erhalten, erscheinen aber nicht automatisch an der neuen Adresse. Vor Wechsel ist eine ausdrücklich bestätigte lokale Übernahme aller Speicherbereiche mit Vollständigkeitsprüfung nötig; niemals Browserdaten löschen. Alternative: eigene Domain für App und API, mit Domainkosten und ebenfalls Ursprungswechsel. Eine automatische Top-Level-Weiterleitung über das Backend könnte Pages erhalten, ist aber komplexer und hätte kurzlebige Browser-Sitzungsnachweise; nicht als einfachste Variante empfohlen.
+
+### Kosten und Google-Testmodus
+
+Workers Free: 100.000 Anfragen/Tag, 10 ms CPU je Aufruf. D1 Free: 5 Mio. gelesene und 100.000 geschriebene Zeilen/Tag, 5 GB Gesamtspeicher. Für private Kleinnutzung voraussichtlich ausreichend; tatsächlichen Aufwand messen. Keine Paid-Umstellung oder Abrechnung aktivieren. Bei ausgeschöpften Gratisgrenzen muss die App einen Fehler zeigen, statt kostenpflichtig weiterzulaufen.
+
+Das vorhandene externe Google-Projekt im Testmodus liefert bei Calendar-Berechtigungen Refresh-Tokens mit sieben Tagen Lebensdauer. Auch ein Backend kann das nicht verlängern. Vor dauerhaftem Betrieb Veröffentlichung aus dem Testmodus prüfen; für spätere öffentliche Nutzung sind Googles Anforderungen an sensible Calendar-Scopes, Verifizierung, Datenschutzerklärung und Domainnachweis zu erfüllen, sofern keine Ausnahme gilt. Produktion bedeutet nicht automatisch verifiziert. Widerruf, Sicherheitsereignisse und abgelaufene Sitzungen können weiterhin eine erneute Anmeldung verlangen; „für immer angemeldet“ wird nicht zugesagt.
+
+Quellen (geprüft am 9. Dezember 2026):
+- https://developers.google.com/identity/protocols/oauth2/web-server
+- https://developers.google.com/identity/protocols/oauth2#expiration
+- https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification
+- https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/
+- https://developers.cloudflare.com/workers/platform/pricing/
+- https://developers.cloudflare.com/d1/platform/pricing/

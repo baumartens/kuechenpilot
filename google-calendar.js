@@ -14,7 +14,7 @@ function normalize(items){
  return {events:events,skipped:skipped};
 }
 function createSession(options){
- var calendarId='primary',token='',expires=0,version=0,controller=null,busy=false,retryAt=0,failures=0,lastAttempt=0;
+ var month=null,calendarId='primary',token='',expires=0,version=0,controller=null,busy=false,retryAt=0,failures=0,lastAttempt=0;
  var state={status:'disconnected',data:null,message:'Noch nicht verbunden.'};
  var now=options.now||Date.now;
  function emit(status,message,data){state={status:status,message:message,data:data===undefined?state.data:data};options.onChange(state);}
@@ -32,6 +32,7 @@ function createSession(options){
  async function refresh(){
   if(!valid()||busy||now()<retryAt||(lastAttempt&&now()-lastAttempt<10000))return;
   busy=true;lastAttempt=now();var run=version,credential=token,items=[],page='',seenPages=new Set(),stamp=new Date(now()),from=bounds(stamp,0),to=bounds(stamp,8);
+  if(month){var first=new Date(month[0],month[1],1),last=new Date(month[0],month[1]+1,1);if(first<from)from=first;if(last>to)to=last;}
   controller=new AbortController();var activeController=controller,timeout=setTimeout(function(){activeController.abort();},20000);
   emit('loading','Termine werden aktualisiert …');
   try{
@@ -49,7 +50,7 @@ function createSession(options){
     if(i===9||seenPages.has(page))throw Error('limit');seenPages.add(page);
    }
    if(run!==version||!valid())return;
-   var data=normalize(items);data.updatedAt=stamp.toISOString();data.from=day(from);data.through=day(bounds(stamp,7));
+   var data=normalize(items);data.updatedAt=stamp.toISOString();data.from=day(from);data.through=day(bounds(to,-1));
    failures=0;retryAt=0;emit('ready','Verbunden · Kalender automatisch aktualisiert.',data);
   }catch(e){if(run!==version)return;
    failures++;retryAt=now()+Math.min(900000,30000*Math.pow(2,Math.min(failures-1,5)));
@@ -58,7 +59,8 @@ function createSession(options){
   }finally{clearTimeout(timeout);if(run===version){busy=false;controller=null;}}
  }
  function selectCalendar(id){if(!valid()||typeof id!=='string'||!id)return false;cancel();calendarId=id;lastAttempt=0;retryAt=0;failures=0;emit('connected','Termine werden geladen …',null);return true;}
- return {selectCalendar:selectCalendar,accept:accept,refresh:refresh,disconnect:disconnect,valid:valid,getState:function(){return state;}};
+ function setMonth(year,index){if(!Number.isInteger(year)||!Number.isInteger(index)||index<0||index>11)return false;var stamp=new Date(now()),delta=(year-stamp.getFullYear())*12+index-stamp.getMonth();if(Math.abs(delta)>12)return false;if(month&&month[0]===year&&month[1]===index)return true;month=[year,index];cancel();lastAttempt=0;emit(state.status,state.message,null);return true;}
+ return {setMonth:setMonth,selectCalendar:selectCalendar,accept:accept,refresh:refresh,disconnect:disconnect,valid:valid,getState:function(){return state;}};
 }
 var api={SCOPE:SCOPE,normalize:normalize,createSession:createSession};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GoogleCalendar=api;
 })(typeof self!=='undefined'?self:this);
