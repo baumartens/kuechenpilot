@@ -55,14 +55,14 @@ Neues Hauptziel laut Nutzerpriorisierung vom 18. November 2026. Zuerst Morgen-Da
 
 ### Aktueller Schritt – dynamisches Morgen-Dashboard
 
-- Zweispaltiges Tablet-Dashboard auch im Hochformat, wechselnde Breiten 60/40 und 40/60, inhaltsabhängige Kachelhöhen.
-- Oben links Müll/Aufgaben bei Abholung heute oder morgen, sonst persönlicher Start; persönliche Termine stets oben rechts. Danach Radio und Start bzw. Müll, anschließend E-Mails und Wetter, zuletzt Nachrichten über volle Breite.
-- Priorität einmal beim Laden bestimmen; keine Positionswechsel durch Timer, Kalenderaktualisierungen oder Ansichtswechsel. Neu laden übernimmt eine geänderte Priorität. Keine Animationen.
+- Zwei unabhängig wachsende Spalten im Tablet-Hoch- und Querformat. Alle sieben Widgets lassen sich im Bearbeitungsmodus innerhalb einer Spalte und zwischen beiden Spalten verschieben.
+- Eine persönliche Anordnung wird lokal gespeichert. „Standardlayout“ reaktiviert die automatische Priorität: oben links Müll/Aufgaben bei Abholung heute oder morgen, sonst persönlicher Start. Persönliche Termine beginnen rechts.
+- Die automatische Priorität wird einmal pro Seitenaufruf bestimmt. Timer, Kalenderaktualisierungen und Ansichtswechsel verschieben die Kacheln nicht.
 - Vorhandene lokale ICS-Daten weiterverwenden; schwarze, blaue, braune und gelbe Mülltonnensymbole, mehrere Abholarten sichtbar. Vortag: „Heute Abend rausstellen!“, Abholtag: „Abholung heute“.
 - Unverbundene Konten ehrlich kennzeichnen; keine erfundenen Anzahlen oder Termine.
 - Sichtbarer Button „Morgenbriefing starten“, bis zur Umsetzung deaktiviert und erklärt. Spätere Sprechreihenfolge entspricht der Dashboard-Priorität.
 - Anthrazit-Holz-Gold-Design, iPad 5/Safari, bestehende Küchenfunktionen erhalten.
-- Bisherige Morgenansicht laut Nutzer auf iPad funktionsfähig. Die dynamische zweispaltige Anordnung wurde am 19. November 2026 vom Nutzer auf dem iPad bestätigt und bleibt unverändert. Anbindungsprüfung: [MORGEN_TESTS.md](MORGEN_TESTS.md).
+- Die frühere Dashboard-Version wurde am 19. November 2026 auf dem iPad bestätigt. Die Geräteabnahme für das manuelle Verschieben steht aus. [Bisherige Dashboard-Prüfung](MORGEN_TESTS.md).
 
 ### Persönliches KI-Morgenbriefing
 
@@ -80,10 +80,10 @@ Neues Hauptziel laut Nutzerpriorisierung vom 18. November 2026. Zuerst Morgen-Da
 
 ### Persönliche Termine – Google Kalender, Entscheidung vom 22. November 2026
 
-- Aktueller und einziger Entwicklungsschwerpunkt: bestehende Web-App mit offizieller Google Calendar API. Termine werden weiterhin in Apple Kalender angelegt, dort aber im Google-Hauptkalender gespeichert und zu Google synchronisiert.
+- Die bestehende Web-App nutzt die offizielle Google Calendar API. Die dauerhafte Anmeldung ist ein separater Entwicklungsschritt. Termine werden weiterhin in Apple Kalender angelegt, dort aber im Google-Hauptkalender gespeichert und zu Google synchronisiert.
 - Der persönliche Kurzbefehle-/JSON-Import ist verworfen und aus der sichtbaren Bedienung entfernt. Sein lokaler Datenbestand bleibt unverändert. Der Müll-ICS-Import bleibt aktiv und separat.
 - Der native Xcode-/EventKit-Prototyp ist archiviert, nicht auf dem iPad abgenommen und wird nicht weiterentwickelt. Keine native App, keine wöchentlichen Installationen.
-- Kalenderkachel und zweispaltiges bestätigtes Dashboard bleiben erhalten. Heute/Morgen/nächste sieben Tage, Titel, Uhrzeit, Ganztag, Ort, Hinweise und nächster Termin.
+- Die Kalenderkachel ist Teil des Morgen-Dashboards. Heute/Morgen/nächste sieben Tage, Titel, Uhrzeit, Ganztag, Ort, Hinweise und nächster Termin.
 - Vorbereitet: Google Identity Services Token-Modell, ausschließlich `calendar.events.readonly`, zunächst Google-Hauptkalender. Token und Google-Termine nur im Arbeitsspeicher; kein Client-Secret, keine private Datenveröffentlichung.
 - Automatischer Abruf bei gültiger Sitzung, etwa alle zwei Minuten und bei Rückkehr. Nach Ablauf oder Neuladen ist ein neuer Nutzerklick erforderlich. Das Oberziel „morgens ohne jeden Klick automatisch verbunden“ ist damit noch nicht erfüllt. Ein sicherer Backend-Dienst wäre eine gesondert abzustimmende Alternative, wird derzeit nicht eingerichtet.
 - Persönliche OAuth-Konfiguration und echter Google-/iPad-Test stehen aus. Keine erfolgreiche Anmeldung oder Safari-16-Kompatibilität der Google-Bibliothek behaupten. Anleitung: GOOGLE_KALENDER.html; Prüfstand: GOOGLE_TESTS.md.
@@ -104,7 +104,7 @@ Neues Hauptziel laut Nutzerpriorisierung vom 18. November 2026. Zuerst Morgen-Da
 - Keine privaten Zugangsdaten, Zugriffstoken, E-Mail-Inhalte oder persönlichen Kalenderdaten in GitHub Pages, öffentlichen Build-Artefakten oder im Repository speichern.
 - Falls ein externer Dienst benötigt wird, Geheimnisse ausschließlich sicher serverseitig verwalten; minimale, lesende Berechtigungen verwenden.
 
-Diese Anforderungen ersetzen die frühere Einordnung von E-Mail und persönlichen Kalendern als erst nach Phase 5 folgende optionale Funktionen. Sie sind Bestandteil der verbindlichen Phase 5, wobei aktuell ausschließlich die persönliche Google-Kalenderanbindung weiterentwickelt wird.
+Diese Anforderungen ersetzen die frühere Einordnung von E-Mail und persönlichen Kalendern als erst nach Phase 5 folgende optionale Funktionen. Sie sind Bestandteil der verbindlichen Phase 5.
 
 ## Architektur für spätere Phasen
 
@@ -117,7 +117,7 @@ Diese Anforderungen ersetzen die frühere Einordnung von E-Mail und persönliche
 
 ## Produktvision für Freunde und Bekannte – verbindlich seit 23. November 2026
 
-Priorität bleibt die funktionierende Google-Kalenderanbindung auf dem eigenen iPad; keine vollständige Mehrnutzerfreigabe behaupten. Das bestätigte Dashboard und sämtliche Küchenfunktionen bleiben unverändert.
+Priorität bleibt die funktionierende Google-Kalenderanbindung auf dem eigenen iPad; keine vollständige Mehrnutzerfreigabe behaupten. Die Kalenderanbindung ergänzt das Morgen-Dashboard und die Küchenfunktionen.
 
 - Eine zentrale Google-OAuth-Anwendung und öffentliche Client-ID für Küchenpilot. Jeder Nutzer verbindet sein eigenes Google-Konto auf seinem Gerät; keine eigene Cloud-Einrichtung je Nutzer.
 - Später einfacher Bereich „Einstellungen“ mit „Google Kalender verbinden“, „Verbindung trennen“, eindeutig erkennbarer aktiver Kontoidentität und Auswahl der anzuzeigenden Kalender. Diese Erweiterung ist geplant, noch nicht umgesetzt. Die bestehende Terminkachel bleibt bestehen.

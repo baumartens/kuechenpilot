@@ -6,7 +6,7 @@ Persönliche Küchen-Web-App für iPad 5 (2017), iPadOS 16.7.16 und Safari.
 
 ## Stand
 
-Phase 3 ist auf dem echten iPad freigegeben. Phase 4 ist bewusst pausiert und nicht vollständig abgenommen. Neues Hauptziel ist der persönliche Morgenassistent: Das zweispaltige Dashboard priorisiert Müll/Aufgaben oder persönlichen Start, hält Termine oben rechts und zeigt Radio, E-Mails, Wetter und zuletzt Nachrichten. Die Anordnung wird einmal beim Laden festgelegt. Das dynamische Dashboard ist vom Nutzer auf dem iPad freigegeben. Persönliche Termine werden künftig über den Google-Hauptkalender gelesen, während Apple Kalender auf dem iPad die gewohnte Eingabe-App bleibt. Die Anbindung ist vorbereitet, aber ohne zentrale OAuth-Client-ID noch nicht verbunden. Echte Anmeldung und iPad-Test stehen aus. Der bisherige persönliche Dateiimport und die native Xcode-Alternative wurden verworfen; gespeicherte Daten bleiben erhalten. Gmail und KI-Briefing bleiben zurückgestellt.
+Phase 3 ist auf dem echten iPad freigegeben. Phase 4 ist bewusst pausiert und nicht vollständig abgenommen. Neues Hauptziel ist der persönliche Morgenassistent: Das Morgen-Dashboard zeigt alle sieben Widgets in zwei unabhängig wachsenden Spalten. Im Standardlayout stehen die persönlichen Termine oben rechts. Links steht bei bevorstehender Müllabholung „Deine Aufgaben“, sonst der persönliche Start. Persönliche Termine werden künftig über den Google-Hauptkalender gelesen, während Apple Kalender auf dem iPad die gewohnte Eingabe-App bleibt. Die Anbindung ist vorbereitet, aber ohne zentrale OAuth-Client-ID noch nicht verbunden. Echte Anmeldung und iPad-Test stehen aus. Der bisherige persönliche Dateiimport und die native Xcode-Alternative wurden verworfen; gespeicherte Daten bleiben erhalten. Gmail und KI-Briefing bleiben zurückgestellt.
 
 Die vollständige Reihenfolge steht in [ROADMAP.md](ROADMAP.md), die Prüfprotokolle in [PHASE3_TESTS.md](PHASE3_TESTS.md) und [PHASE4_TESTS.md](PHASE4_TESTS.md).
 
@@ -20,6 +20,10 @@ Die vollständige Reihenfolge steht in [ROADMAP.md](ROADMAP.md), die Prüfprotok
 Müllkalenderdateien werden direkt auf dem iPad ausgewählt und nicht hochgeladen. Rezepte, Mülltermine und Timer liegen im lokalen Safari-Speicher. Google-Termine und Zugriffstoken bleiben ausschließlich im Arbeitsspeicher der Sitzung. Beim Löschen der Websitedaten gehen sie verloren: Rezepte als JSON sichern, ursprüngliche ICS-Datei aufbewahren. Es gibt keine Synchronisierung und keine garantierte Offline-App.
 
 Timer berechnen ihre Restzeit aus einem gespeicherten Endzeitpunkt. **Safari offen lassen; bei Bildschirmsperre oder im Hintergrund ist kein zuverlässiger Alarm garantiert.** Nach einem Neuladen „Alarmton testen / aktivieren“ antippen. Vorlesen nutzt die vom Gerät bereitgestellten Stimmen; die hochwertige KI-Stimme gehört erst zu Phase 5.
+
+## Widgets anordnen
+
+In „Morgen“ auf **Layout bearbeiten** tippen. Mit **Ziehen** eine Kachel innerhalb ihrer Spalte oder in die andere Spalte verschieben. Die Pfeiltasten an jeder Kachel bieten dieselben Möglichkeiten per Antippen. Änderungen werden sofort in diesem Browser gespeichert. **Standardlayout** stellt die automatische Anordnung wieder her. **Fertig** schließt den Bearbeitungsmodus.
 
 ## Technik
 

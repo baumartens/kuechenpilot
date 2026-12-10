@@ -19,7 +19,7 @@
  .topbar{height:78px;margin:0 24px}main{padding:18px 24px 12px}.view-heading{margin-bottom:0}h1{font-size:30px}.data-line{margin-bottom:8px}.tile{padding:18px}.tile-heading{margin-bottom:8px}.article{padding:9px 0}.meta{margin-bottom:4px}.news-note{display:none}.briefing,.upcoming,.radio-preview{padding:16px}.briefing h2{font-size:19px}.briefing p,.upcoming p,.radio-preview p{font-size:11px;margin-top:8px}.quiet-label{margin-top:8px}.weather-current{margin-top:12px}.weather-details{margin-bottom:12px}.forecast{padding-top:11px}.weather .status{margin-top:12px}
 }
 </style>
-<link rel="stylesheet" href="kitchen.css?v=12">
+<link rel="stylesheet" href="kitchen.css?v=13">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -164,7 +164,8 @@ route(false);
 tick();load();setInterval(tick,30000);setInterval(function(){if(!document.hidden&&currentView==='morgen')render();},60000);setInterval(function(){if(!document.hidden)load();},300000);
 })();
 </script>
-<script src="kitchen.js?v=7"></script>
+<script src="layout.js?v=1"></script>
+<script src="kitchen.js?v=8"></script>
 <script src="appointments.js?v=7"></script>
 <script src="google-calendar-config.js?v=8"></script>
 <script src="google-calendar.js?v=12"></script>

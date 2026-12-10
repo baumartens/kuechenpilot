@@ -88,8 +88,7 @@ renderRecipes();renderCook();renderCalendar();renderTimers();
 (function arrangeMorning(){
  var board=document.querySelector('.morning-dashboard'),urgent=C.wasteAgenda(state.calendar?state.calendar.events:[],new Date()).some(function(e){return e.urgent;});
  var task=board.querySelector('.task-hero'),start=board.querySelector('.briefing'),appointments=board.querySelector('.appointments-tile'),radio=board.querySelector('.radio-preview'),mail=board.querySelector('.mail-tile'),weather=board.querySelector('.weather'),news=board.querySelector('.headlines');
- var groups=[[urgent?task:start,appointments],[radio,urgent?start:task],[mail,weather],[news]];
- groups.forEach(function(cards,i){var row=element('div',undefined,'morning-row morning-row-'+i);cards.forEach(function(card){row.appendChild(card);});board.appendChild(row);});
+ initMorningLayout(board, [[urgent?task:start,radio,mail,news],[appointments,urgent?start:task,weather]]);
  board.setAttribute('data-priority',urgent?'waste':'start');
 })();
 })();
